@@ -8,6 +8,10 @@
 # This file is yours after install: `hermes profile update` never overwrites it
 # unless you pass --force-config.
 
+# Format version this file is written for (Hermes IDE 0.21). Without it Hermes
+# treats the config as pre-v12, warns on every boot, and skips migration.
+_config_version: 46
+
 agent:
   # low | medium | high. Reasoning tokens are billed like any other output.
   reasoning_effort: medium

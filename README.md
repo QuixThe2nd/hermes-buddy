@@ -210,6 +210,16 @@ They load `plugins/buddy-guard/` by file path and need only `pytest` and
 `plugins.disabled` and `known_plugin_toolsets`. When that happens the new
 plugin switches itself on for every install until the lists are updated.
 
+Two plugins put their tools inside a toolset this profile needs:
+`deep_research` registers its tool under `web`, and `missions` registers two
+under `assistant_handoff`. Declining a toolset named after the plugin does not
+hide those. Keeping the plugin in `plugins.disabled` is what does, so do not
+remove either from that list. `tests/test_config_safety.py` fails if you do.
+
+The tests compare the shipped config against the Hermes source tree when it is
+present (`HERMES_SOURCE_ROOT`, default `/root/hermes-agent`) and skip that one
+check when it is not.
+
 ## License
 
 MIT

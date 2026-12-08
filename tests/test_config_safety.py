@@ -7,8 +7,11 @@ the cost-saving flags stay off, private-network browsing stays off, and the
 manifest installs the guard but never a secrets file or the tests.
 """
 
+import os
 import pathlib
+import re
 
+import pytest
 import yaml
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
@@ -52,6 +55,11 @@ TOOL_PROVIDING_PLUGINS = {
 # Restarting the gateway bounces every profile the process serves, so the
 # plugin that provides the tool must be off at the source, not just declined.
 GATEWAY_RESTART_PLUGIN = "gateway_restart"
+
+# The Hermes that installs this profile defines which config format versions
+# it accepts. Its source is read as text, never imported, so the suite needs
+# only pytest and pyyaml; HERMES_SOURCE_ROOT points at another checkout.
+HERMES_SOURCE_ROOT = pathlib.Path(os.environ.get("HERMES_SOURCE_ROOT", "/root/hermes-agent"))
 
 
 def _load(name):
@@ -131,3 +139,34 @@ def test_distribution_ships_no_env_file():
     owned = _load("distribution.yaml")["distribution_owned"]
     offenders = [entry for entry in owned if pathlib.PurePosixPath(entry).name.startswith(".env") and entry != ".env.template"]
     assert offenders == []
+
+
+def test_config_declares_a_supported_format_version():
+    """The shipped config declares an integer ``_config_version`` inside the range
+    the installed Hermes supports: below the floor it is left un-migrated, above
+    the current version it skips every migration it should run."""
+    version = _load("config.yaml").get("_config_version")
+    assert version is not None, "config.yaml does not declare _config_version"
+    # bool is an int subclass; Hermes reads True/False as legacy version 0.
+    assert isinstance(version, int) and not isinstance(version, bool), (
+        f"_config_version must be an int, got {type(version).__name__}: {version!r}"
+    )
+
+    # Bounds come from the installed Hermes source, read as text. If it is not
+    # available the check skips: this suite never imports hermes-ide.
+    try:
+        defaults_text = (HERMES_SOURCE_ROOT / "hermes_cli" / "config_defaults.py").read_text(encoding="utf-8")
+        migrations_text = (HERMES_SOURCE_ROOT / "hermes_cli" / "config_migrations.py").read_text(encoding="utf-8")
+    except OSError:
+        pytest.skip("Hermes IDE source not available")
+    current_match = re.search(r'"_config_version"\s*:\s*(\d+)', defaults_text)
+    floor_match = re.search(r"SUPPORT_FLOOR_VERSION\s*=\s*(\d+)", migrations_text)
+    if current_match is None or floor_match is None:
+        pytest.skip("Hermes IDE source not available")
+
+    current = int(current_match.group(1))
+    floor = int(floor_match.group(1))
+    assert floor <= version <= current, (
+        f"shipped _config_version {version} is outside the range the installed "
+        f"Hermes supports: [{floor}, {current}]"
+    )
