@@ -14,12 +14,13 @@ hermes profile install github.com/QuixThe2nd/hermes-buddy
 ## Why it's cheap
 
 Every turn sends the whole toolbox to the model, so the toolbox is the cost.
-Measured on Hermes IDE `0.21.3` through the fork's own schema builder:
+Measured on Hermes IDE `0.21.3` through the fork's own schema builder, with a
+model configured on both sides, which is how you will run it:
 
 | | Stock Discord profile | Buddy |
 |---|---|---|
-| Tools sent per turn | 38 | 13 |
-| Tool schema per turn | 69 KB | 13 KB |
+| Tools sent per turn | 40 | 14 |
+| Tool schema per turn | 71 KB | 14 KB |
 | Skills | full bundled library | 2 (one shipped, plus Hermes's own operating manual) |
 | Persona file | yours | 1 KB |
 | Shell, file access, delegation, cron | yes | none |
@@ -29,8 +30,11 @@ Measured on Hermes IDE `0.21.3` through the fork's own schema builder:
 | Reasoning effort | provider default | medium |
 
 What's left: web search and page reading, the browser, and read-only access to
-skills. Image generation and image viewing switch on by themselves once you
-configure an image provider.
+skills. Right after install, before any model is configured, both sides send
+fewer tools: 13 here against 38 for the stock profile. Give it a model and a
+fourteenth appears: `browser_vision`, which lets it look at images people send.
+That one is tied to having a main model, not to a separate image provider.
+Image generation switches on by itself once you configure an image provider.
 
 Skills cost little here because only their names and descriptions are sent each
 turn; a skill's full text loads when the bot asks for it. The profile ships one
