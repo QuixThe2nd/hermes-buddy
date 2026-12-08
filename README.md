@@ -20,7 +20,7 @@ Measured on Hermes IDE `0.21.3` through the fork's own schema builder:
 |---|---|---|
 | Tools sent per turn | 38 | 13 |
 | Tool schema per turn | 69 KB | 13 KB |
-| Skills loaded | full bundled library | 1 |
+| Skills | full bundled library | 2 (one shipped, plus Hermes's own operating manual) |
 | Persona file | yours | 1 KB |
 | Shell, file access, delegation, cron | yes | none |
 | Memory files loaded into the prompt | on | off |
@@ -31,6 +31,12 @@ Measured on Hermes IDE `0.21.3` through the fork's own schema builder:
 What's left: web search and page reading, the browser, and read-only access to
 skills. Image generation and image viewing switch on by themselves once you
 configure an image provider.
+
+Skills cost little here because only their names and descriptions are sent each
+turn; a skill's full text loads when the bot asks for it. The profile ships one
+skill. After its first real turn Hermes also adds its own operating manual to
+the profile, so you will see two in `~/.hermes/profiles/buddy/skills/`. That is
+expected, and it is the only addition the opt-out marker allows.
 
 ## Why it's safe to expose
 
