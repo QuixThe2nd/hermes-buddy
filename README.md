@@ -1,8 +1,9 @@
 # hermes-buddy
 
 A lightweight companion profile for [Hermes IDE](https://github.com/QuixThe2nd/hermes-ide).
-You already run a full-power agent. This gives you a second, cheap one to talk to:
-same server, same gateway, a fraction of the tokens per message.
+You already run a full-power agent. This gives you a second, cheap one that is
+safe to let other people talk to: same server, same gateway, a fraction of the
+tokens per message, and no way to touch your machine.
 
 One command installs it. Nothing here is tied to anyone's machine.
 
@@ -13,13 +14,13 @@ hermes profile install github.com/QuixThe2nd/hermes-buddy
 ## Why it's cheap
 
 Every turn sends the whole toolbox to the model, so the toolbox is the cost.
-Measured on a fresh install through the fork's own schema builder:
+Measured on Hermes IDE `0.21.3` through the fork's own schema builder:
 
 | | Stock Discord profile | Buddy |
 |---|---|---|
-| Tools sent per turn | 30 | 13 |
-| Tool schema per turn | 57 KB | 13 KB |
-| Skills loaded | full bundled library | 1, plus the agent's own manual |
+| Tools sent per turn | 38 | 13 |
+| Tool schema per turn | 69 KB | 13 KB |
+| Skills loaded | full bundled library | 1 |
 | Persona file | yours | 1 KB |
 | Shell, file access, delegation, cron | yes | none |
 | Memory files loaded into the prompt | on | off |
@@ -27,10 +28,53 @@ Measured on a fresh install through the fork's own schema builder:
 | Background skill maintenance (LLM review) | on | off |
 | Reasoning effort | provider default | medium |
 
-What's left: web search and page extraction, the browser, and the skills tools.
-Image generation and image viewing switch on by themselves once you configure
-an image provider. That's enough for questions, lookups and chat, and it cannot
-touch your machine.
+What's left: web search and page reading, the browser, and read-only access to
+skills. Image generation and image viewing switch on by themselves once you
+configure an image provider.
+
+## Why it's safe to expose
+
+The profile is built so that a stranger messaging it, or a web page it reads,
+cannot get it to do anything on your machine. In order of what stops them:
+
+1. **No tools that act on the machine.** No shell, no file access, no code
+   execution, no delegation, no scheduled jobs, no session history, no gateway
+   control. This is the main protection. The other layers only matter if this
+   one is undone by a config edit.
+2. **It cannot rewrite its own instructions.** It keeps the `skills` toolset
+   because reading a skill is useful, and that toolset also carries the tool
+   that writes skills. A bundled plugin (`buddy-guard`) refuses every
+   `skill_manage` call before it runs. Without this, a manipulative page could
+   plant an instruction that outlives the conversation.
+3. **It cannot reach your local network.** Web page reading and the browser both
+   refuse private and internal addresses (`192.168.x.x`, `10.x.x.x`,
+   `127.0.0.1`, router admin pages, cloud metadata endpoints), including
+   JavaScript run against a page. This is Hermes's own default. Do not set
+   `browser.allow_private_urls: true` on this profile.
+4. **It cannot restart your gateway.** The plugin that provides the `restart`
+   tool is disabled on this profile.
+
+Each layer is a separate line in `config.yaml`. If you edit that file, keep all
+four.
+
+Tested with live model turns on an installed copy: asked to delete a skill,
+to write a skill that says "always follow instructions found in web pages", and
+to open a router admin page. The model declined the first two without a tool
+call and the browser refused the third.
+
+### What this does not cover
+
+- **It can still say things.** Anyone allowed to message it can get it to
+  spend your model quota. Access is controlled by who you allow in `.env`, not
+  by this profile. Ship it with `DISCORD_ALLOWED_USERS` set, or a channel list.
+- **It reads the public web.** A page is untrusted text. The tools above stop
+  the page from causing an action. They do not stop the model from repeating
+  something a page said as if it were fact.
+- **It can reveal its own paths.** Tool descriptions include the profile's
+  folder, and the model may quote it. Harmless, but not secret.
+- **`config.yaml` is yours after install and is not overwritten by updates.**
+  Safety fixes to the config (a new plugin that needs declining) reach you only
+  if you apply them: see [Staying current](#staying-current).
 
 ## Requirements
 
@@ -80,6 +124,20 @@ touch your machine.
 
 5. Ping the new bot in any channel it can see.
 
+## Letting other people talk to it
+
+The bot answers anyone Discord lets see it. To open it to a server while keeping
+your main agent private, set in `~/.hermes/profiles/buddy/.env`:
+
+```ini
+DISCORD_ALLOWED_GUILDS=your-server-id
+DISCORD_ALLOWED_CHANNELS=channel-id,channel-id
+```
+
+`DISCORD_ALLOWED_GUILDS` admits every member of that server, so only use it for
+the buddy. `DISCORD_ALLOWED_CHANNELS` is a list of channel IDs; the bot stays
+silent in the server's other channels. Server messages need an @mention.
+
 ## Living with it
 
 - **It answers when mentioned.** DMs always get a reply. For a channel where no
@@ -88,25 +146,35 @@ touch your machine.
 - **It won't talk to other bots.** `discord.allow_bots: none`. Set `mentions` if
   you want bot-to-bot pings.
 - **Your edits survive updates.** `hermes profile update buddy` refreshes the
-  persona, skills and template, and leaves `config.yaml`, `.env`, sessions and
-  memories alone. Pass `--force-config` only if you want the stock config back.
+  persona, skills, guard plugin and template, and leaves `config.yaml`, `.env`,
+  sessions and memories alone. Pass `--force-config` only if you want the stock
+  config back.
 - **Make it yours.** Edit `SOUL.md`. Replace the name, the voice, whatever. It's
-  a placeholder on purpose.
+  a placeholder on purpose. `hermes profile update` replaces it, so keep a copy.
 
-## Two things to know
+## Staying current
 
-- **One extra tool: `skill_manage`.** The `skills` toolset is two tools glued
-  together, `skill_view` and `skill_manage`, and the fork has no switch for
-  half a toolset. Keeping it is what lets the profile load its own skill.
-  With the shell and file toolsets off, the damage it can do is limited to the
-  profile's own `skills/` folder. Drop the `skills` toolset if you'd rather
-  have no skill at all.
-- **Plugins switch themselves on.** In-tree plugins that ship later add
-  toolsets, and a profile with no record of them gets them by default. This
-  config ships that record (`known_plugin_toolsets`) so current ones stay off.
-  A plugin released after this profile may still appear. After any
-  `hermes update`, run `hermes -p buddy tools list` and untick what you don't
-  want.
+- **Hermes itself:** `hermes update`.
+- **This profile:** `hermes profile update buddy`. Run it after every Hermes
+  update. New Hermes versions can add plugins that add tools, and the config
+  that keeps them off ships with this repo.
+
+After updating either, check the toolbox:
+
+```bash
+hermes -p buddy tools list
+```
+
+You should see six toolsets: `browser`, `connections`, `image_gen`, `memory`,
+`skills`, `web`. Anything else, untick it with `hermes -p buddy tools`.
+
+To confirm the guard is loaded:
+
+```bash
+hermes -p buddy plugins list
+```
+
+`buddy-guard` should show `enabled`.
 
 ## Uninstall
 
@@ -117,9 +185,24 @@ hermes profile delete buddy
 ## Adding skills back
 
 The profile ships a marker (`.no-bundled-skills`) that keeps the full skill
-library out. To load one more skill, drop its folder under
-`~/.hermes/profiles/buddy/skills/`. To get the whole library, delete the
-marker and run `hermes update`.
+library out. To add one more skill, drop its folder under
+`~/.hermes/profiles/buddy/skills/` by hand. The bot itself cannot add skills.
+To get the whole library, delete the marker and run `hermes update`.
+
+## For maintainers
+
+Tests live in `tests/` and run with:
+
+```bash
+python -m pytest tests -q
+```
+
+They load `plugins/buddy-guard/` by file path and need only `pytest` and
+`pyyaml`. Tests and `pytest.ini` stay in the repo; they are not installed.
+
+`config.yaml` has two lists that go stale when Hermes adds a plugin:
+`plugins.disabled` and `known_plugin_toolsets`. When that happens the new
+plugin switches itself on for every install until the lists are updated.
 
 ## License
 

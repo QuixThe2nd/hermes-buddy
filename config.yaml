@@ -63,13 +63,38 @@ platform_toolsets:
 # would switch itself on. Listing the ones that exist now, without putting them
 # on a platform list above, marks them declined. This is the same record the
 # `hermes tools` picker writes when you untick one.
+#
+# This list goes stale when the fork adds a plugin. Plugins that provide tools
+# are also named in plugins.disabled above, so a new name here is a second
+# lock, not the only one.
 known_plugin_toolsets:
   discord:
+    - a2a
+    - assistant_handoff
+    - dev-pipeline
+    - discord_guests
+    - discord_history
     - gateway
+    - hermes_starts
+    - home_server
+    - missions
     - papercuts
-  cli:
+    - quota_channels
+    - speed_channels
+  cli: &declined_plugin_toolsets_cli
+    - a2a
+    - assistant_handoff
+    - dev-pipeline
+    - discord_guests
+    - discord_history
     - gateway
+    - hermes_starts
+    - home_server
+    - missions
     - papercuts
+    - quota_channels
+    - speed_channels
+  whatsapp: *declined_plugin_toolsets_cli
 
 memory:
   # Off: no memory files are loaded into the prompt and no memory tool calls
@@ -135,6 +160,10 @@ plugins:
     - home_server
     - deep_research
     - missions
+    # Provides the `restart` tool, which bounces the gateway serving every
+    # profile. It is already declined below; disabling it removes the tool
+    # at the source as well.
+    - gateway_restart
 
 vault:
   local:
