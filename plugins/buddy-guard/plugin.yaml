@@ -1,0 +1,7 @@
+name: buddy-guard
+version: "0.1.0"
+kind: backend
+description: "Blocks every skill_manage call on this profile: skills are read-only here. The model is told to use skill_view instead. All other tools are unaffected. Fails closed: a fault inside the hook still blocks skill_manage."
+author: QuixThe2nd
+hooks:
+  - pre_tool_call

@@ -119,6 +119,13 @@ display:
 plugins:
   # In-tree plugins are on by default for any profile that does not list them.
   # Most add no tools; these do, or change behaviour a companion doesn't need.
+  #
+  # Plugins shipped in this profile's own plugins/ folder are opt-in: one is
+  # skipped unless it is named here. buddy-guard refuses every skill_manage
+  # call (see plugins/buddy-guard/). Remove it from this list to turn the
+  # guard off; the plugin folder can stay.
+  enabled:
+    - buddy-guard
   disabled:
     - discord_guests
     - inbox_sparks

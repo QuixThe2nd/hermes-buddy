@@ -14,3 +14,7 @@ Thumbs.db
 *.swp
 .idea/
 .vscode/
+
+# Python bytecode (tests are run from the repo; none of it ships)
+__pycache__/
+*.pyc
