@@ -1,0 +1,16 @@
+# Files the installer must never ship. Keep these narrow: the two templates
+# (.env.template here, .env.EXAMPLE after install) are the only env files that
+# belong in the repo.
+.env
+*.env
+!/.env.template
+.env.*
+!/.env.template
+!/.env.EXAMPLE
+
+# OS and editor noise
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/

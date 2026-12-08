@@ -1,0 +1,143 @@
+# Buddy profile: what the agent is allowed to touch.
+#
+# Each turn sends every tool schema to the model, so fewer tools means a
+# smaller request. On a fresh install the stock Discord profile sends 32 tools
+# (about 62 KB of schema); this one sends 13 (about 13 KB), and none of them
+# can run a shell or touch a file.
+#
+# This file is yours after install: `hermes profile update` never overwrites it
+# unless you pass --force-config.
+
+agent:
+  # low | medium | high. Reasoning tokens are billed like any other output.
+  reasoning_effort: medium
+  # Safety net. The platform toolsets below already exclude most of these.
+  # Listing them here means re-enabling a composite later (say "hermes-discord")
+  # cannot quietly bring a shell back. Only toolset names work here; a bare
+  # tool name is ignored with an "Unknown toolset" warning.
+  disabled_toolsets:
+    - terminal
+    - file
+    - code_execution
+    - delegation
+    - cronjob
+    - session_search
+    - todo
+    - clarify
+    - discord
+    - discord_admin
+    - gateway
+    - computer_use
+    - vision
+    - moa
+    - x_search
+    - browser_vault      # five password-manager tools that ride with `browser`
+    - quota_channels     # in-tree plugin toolset; also listed under plugins.disabled
+
+platform_toolsets:
+  # Explicit lists. Without one, each platform falls back to its default
+  # composite (hermes-discord / hermes-cli), which is the full set.
+  # Not included on purpose:
+  #   assistant_handoff  end_session/escalate_task are for WhatsApp missions
+  #                      only; on a chat bot they are misleading instructions.
+  #   memory              kept: its single tool is removed automatically while
+  #                      memory.memory_enabled is false, and it wakes up if you
+  #                      ever turn memory on.
+  discord:
+    - browser
+    - connections
+    - image_gen
+    - memory
+    - skills
+    - web
+  cli:
+    - browser
+    - connections
+    - image_gen
+    - memory
+    - skills
+    - web
+
+# In-tree plugins add toolsets after install. A profile with no record here gets
+# every plugin toolset that is not on the platform list, so each new plugin
+# would switch itself on. Listing the ones that exist now, without putting them
+# on a platform list above, marks them declined. This is the same record the
+# `hermes tools` picker writes when you untick one.
+known_plugin_toolsets:
+  discord:
+    - gateway
+    - papercuts
+  cli:
+    - gateway
+    - papercuts
+
+memory:
+  # Off: no memory files are loaded into the prompt and no memory tool calls
+  # happen.
+  memory_enabled: false
+  user_profile_enabled: false
+
+auxiliary:
+  # Stop a side-model call naming every new session.
+  title_generation:
+    enabled: false
+    model_upgrade_enabled: false
+
+curator:
+  # Stop the background skill-maintenance job, which runs an LLM review.
+  enabled: false
+
+skills:
+  # Do not pull in skills from folders outside this profile.
+  external_dirs: []
+  project_discovery: false
+
+discord:
+  # Server channels need an @mention; DMs always get an answer.
+  require_mention: true
+  # Answer inline instead of spawning a thread per message.
+  auto_thread: false
+  # Once it has joined a thread, keep answering without a new ping.
+  thread_require_mention: false
+  # Ignore other bots unless one pings it.
+  allow_bots: none
+  bots_require_inline_mention: true
+
+display:
+  # Quieter chat: no tool-by-tool progress lines.
+  tool_progress: 'off'
+  show_reasoning: true
+  reasoning_full: false
+  platforms:
+    discord:
+      reasoning_style: compact
+      show_reasoning: true
+      tool_progress: describe
+      tool_progress_grouping: accumulate
+      tool_progress_codebox: true
+
+plugins:
+  # In-tree plugins are on by default for any profile that does not list them.
+  # Most add no tools; these do, or change behaviour a companion doesn't need.
+  disabled:
+    - discord_guests
+    - inbox_sparks
+    - hermes_starts
+    - speed_channels
+    - quota_channels
+    - home_server
+    - deep_research
+    - missions
+
+vault:
+  local:
+    # Removes the five browser_vault_* password tools from the browser toolset.
+    enabled: false
+
+tools:
+  tool_search:
+    enabled: 'off'
+
+goals:
+  auto:
+    enabled: false

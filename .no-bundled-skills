@@ -1,0 +1,4 @@
+This profile opted out of bundled-skill seeding.
+Only the skills shipped in this profile's `skills/` folder load, and `hermes
+update` adds nothing beyond the agent's own operating manual.
+Delete this file to get the full bundled skill library on the next `hermes update`.

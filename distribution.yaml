@@ -1,0 +1,24 @@
+name: buddy
+version: 0.1.0
+description: >-
+  A lightweight companion profile: web search, page reading and a browser.
+  No terminal, no files, no delegation. Small persona, one skill, low reasoning.
+author: QuixThe2nd
+license: MIT
+# Needs the .no-bundled-skills marker and the plugin-decline config record.
+# The installer refuses older builds with a clear message instead of installing
+# something that silently loads the full skill library.
+hermes_requires: ">=0.21.0"
+distribution_owned:
+  - SOUL.md
+  - config.yaml
+  - .env.template
+  - .no-bundled-skills
+  - skills
+env_requires:
+  - name: DISCORD_BOT_TOKEN
+    description: Bot token from the Discord Developer Portal.
+  - name: DISCORD_ALLOWED_USERS
+    description: >-
+      Your Discord user ID. Required unless you set DISCORD_ALLOW_ALL_USERS=true.
+      Leave it empty and the bot connects but ignores everyone.
