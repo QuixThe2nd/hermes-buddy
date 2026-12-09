@@ -22,7 +22,7 @@ model configured on both sides, which is how you will run it:
 | Tools sent per turn | 40 | 14 |
 | Tool schema per turn | 71 KB | 14 KB |
 | Skills | full bundled library | 2 (one shipped, plus Hermes's own operating manual) |
-| Persona file | yours | 1 KB |
+| Persona file | yours | 8 KB |
 | Shell, file access, delegation, cron | yes | none |
 | Memory files loaded into the prompt | on | off |
 | Session titles from a side-model call | on | off |
@@ -37,7 +37,11 @@ That one is tied to having a main model, not to a separate image provider.
 Image generation switches on by itself once you configure an image provider.
 
 Skills cost little here because only their names and descriptions are sent each
-turn; a skill's full text loads when the bot asks for it. The profile ships one
+turn; a skill's full text loads when the bot asks for it. The persona is
+different: its whole text goes out with every turn. With this 8 KB persona the
+system prompt is about 3,600 tokens on a fresh conversation; a bare
+few-rules persona would be about 1,500. On a long conversation the provider
+usually charges most of that at its cached rate. The profile ships one
 skill. After its first real turn Hermes also adds its own operating manual to
 the profile, so you will see two in `~/.hermes/profiles/buddy/skills/`. That is
 expected, and it is the only addition the opt-out marker allows.
@@ -159,15 +163,21 @@ silent in the server's other channels. Server messages need an @mention.
   persona, skills, guard plugin and template, and leaves `config.yaml`, `.env`,
   sessions and memories alone. Pass `--force-config` only if you want the stock
   config back.
-- **Make it yours.** Edit `SOUL.md`. Replace the name, the voice, whatever. It's
-  a placeholder on purpose. `hermes profile update` replaces it, so keep a copy.
+- **Make it yours.** Edit `SOUL.md`. It is a complete character with a name, a
+  voice and working rules; change what you like. `hermes profile update`
+  replaces it, so keep a copy of your version outside the profile folder.
 
 ## Staying current
 
 - **Hermes itself:** `hermes update`.
-- **This profile:** `hermes profile update buddy`. Run it after every Hermes
-  update. New Hermes versions can add plugins that add tools, and the config
-  that keeps them off ships with this repo.
+- **This profile:** it updates itself from this repo's `main` branch every 6
+  hours. You do not need to run anything. The next update after a Hermes
+  release matters: new Hermes versions can add plugins that add tools, and the
+  config that keeps them off ships with this repo. If you would rather not
+  wait, `hermes profile update buddy` does the same thing now.
+
+That makes `main` the release line. Every commit there reaches every install
+within 6 hours, so only tested changes land on it.
 
 After updating either, check the toolbox:
 
@@ -185,6 +195,28 @@ hermes -p buddy plugins list
 ```
 
 `buddy-guard` should show `enabled`.
+
+### Updates itself
+
+A scheduled job named `buddy-update` runs `scripts/buddy-update.sh` every 6
+hours. It is the same `hermes profile update buddy` you would run by hand, and
+it spends no model turns. Nothing changed: it prints nothing. The profile
+changed: one line. The update failed: one line saying what broke. Each run is
+appended to `~/.hermes/profiles/buddy/logs/buddy-update.log`, capped at
+256 KiB.
+
+**To turn updates off, pause the job:**
+
+```bash
+hermes -p buddy cron pause buddy-update
+```
+
+A paused job is left alone for good; nothing re-enables it. To update by hand
+from then on, run `hermes profile update buddy` when you feel like it. The bot
+cannot touch this job, since it has no scheduling tools.
+
+If one gateway serves several profiles, the job is registered on the buddy
+profile's first turn rather than at startup. That is normal.
 
 ## Uninstall
 
