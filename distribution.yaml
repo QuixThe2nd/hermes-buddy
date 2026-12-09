@@ -1,5 +1,5 @@
 name: buddy
-version: 0.1.0
+version: 0.2.0
 description: >-
   A lightweight companion profile: web search, page reading and a browser.
   No terminal, no files, no delegation. Small persona, one skill, low reasoning.
@@ -16,6 +16,7 @@ distribution_owned:
   - .no-bundled-skills
   - skills
   - plugins
+  - scripts
 env_requires:
   - name: DISCORD_BOT_TOKEN
     description: Bot token from the Discord Developer Portal.

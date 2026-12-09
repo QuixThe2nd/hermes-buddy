@@ -1,7 +1,9 @@
 name: buddy-guard
-version: "0.1.0"
+version: "0.2.0"
 kind: backend
-description: "Blocks every skill_manage call on this profile: skills are read-only here. The model is told to use skill_view instead. All other tools are unaffected. Fails closed: a fault inside the hook still blocks skill_manage."
+description: "Blocks every skill_manage call on this profile: skills are read-only here. The model is told to use skill_view instead. All other tools are unaffected. Fails closed: a fault inside the hook still blocks skill_manage. Also keeps the profile's self-update cron job (buddy-update, every 6 hours, scripts/buddy-update.sh, no model turn) registered on gateway start and, rate-limited, on every turn."
 author: QuixThe2nd
 hooks:
   - pre_tool_call
+  - on_gateway_start
+  - pre_llm_call

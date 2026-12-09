@@ -95,8 +95,12 @@ def _registered():
 
 
 def test_register_subscribes_pre_tool_call():
+    """Contract changed in 0.2.0: the plugin now also arms its two self-update
+    triggers (on_gateway_start, pre_llm_call). The guard is still registered
+    first and exactly once; the self-update triggers are pinned in
+    test_buddy_update.py."""
     _mod, hooks = _registered()
-    assert list(hooks) == ["pre_tool_call"], hooks
+    assert list(hooks) == ["pre_tool_call", "on_gateway_start", "pre_llm_call"], hooks
     assert len(hooks["pre_tool_call"]) == 1
     assert callable(hooks["pre_tool_call"][0])
 
